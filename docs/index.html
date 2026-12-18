@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a171c">
+  <meta name="description" content="Explore ejection fraction estimates from four-chamber ultrasound video with a CAMUS model that runs in your browser. For research only.">
+  <title>Pulse EF Lab — Cardiac motion research</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles-v2.css">
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Pulse EF Lab home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M2 17h7l4-9 5 17 4-8h8"/></svg></span>
+        <span>Pulse <strong>EF Lab</strong></span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="#how-it-works">Method</a>
+        <a href="#evidence">Evidence</a>
+        <a href="#analyze">Analyze video</a>
+      </nav>
+      <span class="header-tag"><span class="tag-dot"></span>Research preview</span>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> CAMUS / MOTION STUDY</div>
+          <h1 id="hero-title">Heart motion,<br><em>made legible.</em></h1>
+          <p class="hero-lead">An experimental way to estimate ejection fraction from four-chamber ultrasound video, directly in your browser.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#analyze">Analyze a video</a>
+            <a class="button button-ghost" href="#how-it-works">See the method</a>
+          </div>
+          <div class="hero-footnote"><span class="privacy-mark" aria-hidden="true"></span> Your video stays on this device.</div>
+        </div>
+        <div class="hero-art" aria-label="Illustrative anatomical heart study in a three-dimensional viewer">
+          <div class="viewer-top"><span>ANATOMICAL STUDY</span><span>FIG / 01</span></div>
+          <canvas id="heart-scene" aria-hidden="true"></canvas>
+          <div class="viewer-target" aria-hidden="true"><span></span></div>
+          <img class="anatomy-heart" src="./assets/anatomical-heart.webp" alt="" loading="eager" fetchpriority="high">
+          <div class="viewer-side-label" aria-hidden="true">ANTERIOR / 3D VIEW</div>
+          <div class="viewer-caption"><span>INTERPRETIVE VISUAL</span><strong>Form in motion</strong><p>The estimate uses ultrasound frames; this anatomy render is illustrative.</p></div>
+        </div>
+      </section>
+
+      <div class="protocol-strip" aria-label="Prototype details"><span>01 / FOUR-CHAMBER VIDEO</span><span>02 / 16 FRAME SAMPLE</span><span>03 / BROWSER-LOCAL ESTIMATE</span></div>
+
+      <section class="method-section" id="how-it-works" aria-labelledby="method-title">
+        <div class="section-heading">
+          <div><span class="section-kicker">The method</span><h2 id="method-title">From moving image<br>to measured estimate.</h2></div>
+          <p>A focused demonstration of video regression. The model observes how the left ventricle changes across a short sequence, then returns a single EF estimate.</p>
+        </div>
+        <div class="method-grid">
+          <article class="method-card"><span class="method-icon" aria-hidden="true">▣</span><h3>Choose a sequence</h3><p>Use a browser-playable four-chamber ultrasound clip. CAMUS training data spans the motion from end diastole to end systole.</p></article>
+          <article class="method-card"><span class="method-icon" aria-hidden="true">◫</span><h3>Sample motion</h3><p>The browser selects 16 evenly spaced frames and prepares them as a grayscale 64 × 64 video tensor.</p></article>
+          <article class="method-card"><span class="method-icon" aria-hidden="true">◎</span><h3>Estimate EF</h3><p>A compact 3D CNN evaluates the sequence locally and reports a research estimate in percent.</p></article>
+        </div>
+      </section>
+
+      <section class="analysis-section" id="analyze" aria-labelledby="analysis-title">
+        <div class="analysis-intro"><span class="section-kicker">Explore the model</span><h2 id="analysis-title">Analyze an ultrasound video</h2><p>Choose a four-chamber ED-to-ES clip in a format your browser can play, such as MP4 or WebM. AVI playback varies by browser.</p></div>
+        <div class="analysis-grid">
+          <div class="upload-card" id="drop-zone">
+            <div class="upload-topline"><span>INPUT · FOUR-CHAMBER VIDEO</span><span class="local-badge">LOCAL PROCESSING</span></div>
+            <div class="upload-empty" id="upload-empty">
+              <div class="upload-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="9" y="15" width="46" height="35" rx="8"/><path d="M27 25l13 8-13 8z"/></svg></div>
+              <h3>Drop your clip here</h3>
+              <p>or choose a video from your device</p>
+              <label class="button button-outline" for="video-file">Choose video</label>
+              <input id="video-file" type="file" accept="video/mp4,video/webm,video/ogg,video/*,.avi" aria-label="Choose an ultrasound video">
+              <small>MP4 and WebM are recommended · Max 100 MB</small>
+            </div>
+            <div class="upload-preview" id="upload-preview" hidden>
+              <video id="preview-video" controls muted playsinline preload="auto" aria-label="Selected ultrasound video"></video>
+              <div class="preview-info"><span id="file-name"></span><button type="button" id="change-video">Change video</button></div>
+            </div>
+          </div>
+          <div class="result-card">
+            <div class="result-topline"><span>MODEL OUTPUT</span><span id="model-status"><span class="status-light"></span> Loading model</span></div>
+            <div class="result-main" id="result-main">
+              <span class="result-eyebrow">EJECTION FRACTION ESTIMATE</span>
+              <div class="result-value" id="result-value">—<span>%</span></div>
+              <p id="result-message">Choose a video to begin.</p>
+              <div class="progress-wrap" id="progress-wrap" hidden><div class="progress-track"><div id="progress-bar"></div></div><span id="progress-label">Preparing frames</span></div>
+              <button class="button button-primary analyze-button" id="analyze-button" type="button" disabled>Run analysis</button>
+            </div>
+            <p class="result-disclaimer">Research demonstration only. This estimate is not intended for diagnosis or patient care.</p>
+          </div>
+        </div>
+        <div class="error-banner" id="error-banner" role="alert" hidden></div>
+      </section>
+
+      <section class="evidence-section" id="evidence" aria-labelledby="evidence-title">
+        <div class="section-heading evidence-heading"><div><span class="section-kicker">Evidence &amp; limits</span><h2 id="evidence-title">A measured starting point.</h2></div><p>The website runs a compact CPU model trained on CAMUS. Its results describe a small research experiment, not clinical performance.</p></div>
+        <div class="metric-grid">
+          <div class="metric"><strong>400</strong><span>training patients</span></div>
+          <div class="metric"><strong>50</strong><span>test patients</span></div>
+          <div class="metric"><strong>8.80<span class="metric-unit"> pp</span></strong><span>test MAE · compact model</span></div>
+          <div class="metric"><strong>9.36<span class="metric-unit"> pp</span></strong><span>test MAE · mean EF baseline</span></div>
+        </div>
+        <div class="evidence-note"><span class="note-icon">i</span><p>The apparent 0.57-point improvement is uncertain: the 95% bootstrap interval for baseline minus model MAE is −0.32 to 1.48 points. This model has not been validated on videos outside CAMUS.</p></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Pulse EF Lab</span>
+      <p>Research only · CAMUS by <a href="https://doi.org/10.1109/TMI.2019.2900516" target="_blank" rel="noopener noreferrer">Leclerc et al. (2019)</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></p>
+      <a href="https://www.creatis.insa-lyon.fr/Challenge/camus/databases.html" target="_blank" rel="noopener noreferrer">About CAMUS</a>
+      <a href="https://github.com/arshkr3435-coder/pulse-ef-lab" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </footer>
+  </div>
+  <script src="./vendor/ort.wasm.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

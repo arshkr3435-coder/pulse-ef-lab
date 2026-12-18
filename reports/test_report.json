@@ -1,0 +1,15 @@
+{
+  "split": "test",
+  "patients": 50,
+  "test_mae_pp": 8.797447204589844,
+  "train_mean_baseline_test_mae_pp": 9.364399909973145,
+  "model_mae_95pct_bootstrap_ci_pp": [
+    6.966204917430877,
+    10.830822205543518
+  ],
+  "baseline_minus_model_mae_95pct_bootstrap_ci_pp": [
+    -0.31907356455922126,
+    1.481981810927391
+  ],
+  "checkpoint_epoch": 3
+}

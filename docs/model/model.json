@@ -1,0 +1,22 @@
+{
+  "format": "camus_cpu_v1",
+  "input_shape": [
+    1,
+    1,
+    16,
+    64,
+    64
+  ],
+  "input_name": "video",
+  "output_name": "scaled_ef",
+  "pixel_mean": 0.19330454089594823,
+  "pixel_std": 0.21767212040081868,
+  "target_mean": 44.47249984741211,
+  "target_std": 11.731761932373047,
+  "test_mae_pp": 8.797447204589844,
+  "baseline_test_mae_pp": 9.364399909973145,
+  "test_patients": 50,
+  "onnx_max_abs_diff": 5.960464477539063e-08,
+  "dataset": "CAMUS 4CH ED-to-ES half-sequences",
+  "intended_use": "Research demonstration only. Not for diagnosis or patient care."
+}

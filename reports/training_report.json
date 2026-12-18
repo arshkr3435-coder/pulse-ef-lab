@@ -1,0 +1,67 @@
+{
+  "model": "compact 3D CNN (CPU)",
+  "dataset": "MedOtter/CAMUS half_sequence",
+  "view": "4CH",
+  "train_patients": 400,
+  "validation_patients": 50,
+  "best_validation_mae_pp": 9.8141450881958,
+  "train_mean_baseline_validation_mae_pp": 10.0600004196167,
+  "history": [
+    {
+      "epoch": 1,
+      "train_scaled_mse": 0.9894800627231598,
+      "validation_mae_pp": 10.460906028747559
+    },
+    {
+      "epoch": 2,
+      "train_scaled_mse": 0.9253564071655274,
+      "validation_mae_pp": 10.324789047241211
+    },
+    {
+      "epoch": 3,
+      "train_scaled_mse": 0.8948584091663361,
+      "validation_mae_pp": 9.8141450881958
+    },
+    {
+      "epoch": 4,
+      "train_scaled_mse": 0.8317711198329926,
+      "validation_mae_pp": 10.866447448730469
+    },
+    {
+      "epoch": 5,
+      "train_scaled_mse": 0.7672424459457398,
+      "validation_mae_pp": 10.501904487609863
+    },
+    {
+      "epoch": 6,
+      "train_scaled_mse": 0.7613166069984436,
+      "validation_mae_pp": 11.175353050231934
+    },
+    {
+      "epoch": 7,
+      "train_scaled_mse": 0.7602500975131988,
+      "validation_mae_pp": 10.87103271484375
+    },
+    {
+      "epoch": 8,
+      "train_scaled_mse": 0.7127125513553619,
+      "validation_mae_pp": 10.596522331237793
+    },
+    {
+      "epoch": 9,
+      "train_scaled_mse": 0.7103104877471924,
+      "validation_mae_pp": 10.635297775268555
+    },
+    {
+      "epoch": 10,
+      "train_scaled_mse": 0.6165957307815552,
+      "validation_mae_pp": 11.6156587600708
+    },
+    {
+      "epoch": 11,
+      "train_scaled_mse": 0.6085381215810776,
+      "validation_mae_pp": 10.864005088806152
+    }
+  ],
+  "note": "Research experiment on CAMUS. This is not the EchoNet R(2+1)D model or a clinical EF estimator."
+}

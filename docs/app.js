@@ -1,0 +1,242 @@
+import * as THREE from './vendor/three.module.js';
+
+const $ = (id) => document.getElementById(id);
+const fileInput = $('video-file');
+const dropZone = $('drop-zone');
+const video = $('preview-video');
+const analyzeButton = $('analyze-button');
+const modelStatus = $('model-status');
+const resultValue = $('result-value');
+const resultMessage = $('result-message');
+const errorBanner = $('error-banner');
+let selectedFile = null;
+let objectUrl = null;
+let session = null;
+let metadata = null;
+let processing = false;
+
+function setError(message) {
+  errorBanner.textContent = message;
+  errorBanner.hidden = !message;
+}
+
+function setProgress(fraction, label) {
+  $('progress-wrap').hidden = false;
+  $('progress-bar').style.width = `${Math.round(fraction * 100)}%`;
+  $('progress-label').textContent = label;
+}
+
+function setReady() {
+  analyzeButton.disabled = !selectedFile || !session || processing;
+}
+
+async function loadModel() {
+  try {
+    if (!window.ort) throw new Error('Browser inference runtime could not load.');
+    window.ort.env.wasm.numThreads = 1;
+    window.ort.env.wasm.wasmPaths = new URL('./vendor/', import.meta.url).href;
+    const [modelResponse, loadedSession] = await Promise.all([
+      fetch('./model/model.json'),
+      window.ort.InferenceSession.create('./model/camus_cpu.onnx', { executionProviders: ['wasm'] }),
+    ]);
+    if (!modelResponse.ok) throw new Error('Model metadata could not load.');
+    metadata = await modelResponse.json();
+    session = loadedSession;
+    modelStatus.classList.add('ready');
+    modelStatus.innerHTML = '<span class="status-light"></span> Model ready';
+    setReady();
+  } catch (error) {
+    modelStatus.innerHTML = '<span class="status-light"></span> Model unavailable';
+    setError(`The model could not load in this browser: ${error.message}`);
+  }
+}
+
+function releaseVideo() {
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = null;
+}
+
+function waitForVideoEvent(target, success, failures = ['error'], timeout = 20000) {
+  return new Promise((resolve, reject) => {
+    let timer;
+    const cleanup = () => {
+      target.removeEventListener(success, done);
+      failures.forEach((event) => target.removeEventListener(event, failed));
+      clearTimeout(timer);
+    };
+    const done = () => { cleanup(); resolve(); };
+    const failed = () => { cleanup(); reject(new Error('This video cannot be decoded by your browser. Try an MP4 or WebM clip.')); };
+    target.addEventListener(success, done, { once: true });
+    failures.forEach((event) => target.addEventListener(event, failed, { once: true }));
+    timer = setTimeout(() => { cleanup(); reject(new Error('Video decoding timed out. Try a shorter MP4 or WebM clip.')); }, timeout);
+  });
+}
+
+async function selectFile(file) {
+  setError('');
+  if (!file) return;
+  if (file.size > 100 * 1024 * 1024) {
+    setError('Choose a video smaller than 100 MB for this browser prototype.');
+    return;
+  }
+  if (!file.type.startsWith('video/') && !/\.(mp4|webm|avi|ogg)$/i.test(file.name)) {
+    setError('Choose a video file, preferably MP4 or WebM.');
+    return;
+  }
+  releaseVideo();
+  selectedFile = null;
+  setReady();
+  objectUrl = URL.createObjectURL(file);
+  video.src = objectUrl;
+  video.load();
+  try {
+    if (video.readyState < 1) await waitForVideoEvent(video, 'loadedmetadata');
+    if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error('This video has no usable duration.');
+    selectedFile = file;
+    $('file-name').textContent = file.name;
+    $('upload-empty').hidden = true;
+    $('upload-preview').hidden = false;
+    resultValue.innerHTML = '—<span>%</span>';
+    resultMessage.textContent = 'Video ready. Run analysis to estimate EF.';
+    $('progress-wrap').hidden = true;
+    setReady();
+  } catch (error) {
+    releaseVideo();
+    setError(error.message);
+  }
+}
+
+async function seekTo(time) {
+  if (Math.abs(video.currentTime - time) < 0.004 && video.readyState >= 2) return;
+  const event = waitForVideoEvent(video, 'seeked');
+  video.currentTime = time;
+  await event;
+}
+
+async function preprocessVideo() {
+  const frameCount = metadata.input_shape[2];
+  const size = metadata.input_shape[3];
+  const tensor = new Float32Array(frameCount * size * size);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Canvas processing is unavailable.');
+  video.pause();
+  if (video.readyState < 2) await waitForVideoEvent(video, 'loadeddata');
+  for (let frame = 0; frame < frameCount; frame++) {
+    const time = Math.min(video.duration - 0.001, video.duration * frame / (frameCount - 1));
+    await seekTo(Math.max(0, time));
+    context.drawImage(video, 0, 0, size, size);
+    const pixels = context.getImageData(0, 0, size, size).data;
+    for (let pixel = 0; pixel < size * size; pixel++) {
+      const offset = pixel * 4;
+      const gray = (0.299 * pixels[offset] + 0.587 * pixels[offset + 1] + 0.114 * pixels[offset + 2]) / 255;
+      tensor[frame * size * size + pixel] = (gray - metadata.pixel_mean) / metadata.pixel_std;
+    }
+    setProgress((frame + 1) / (frameCount + 1), `Sampling frame ${frame + 1} of ${frameCount}`);
+  }
+  return tensor;
+}
+
+async function analyze() {
+  if (!session || !metadata || !selectedFile || processing) return;
+  processing = true;
+  setReady();
+  setError('');
+  resultMessage.textContent = 'Reading motion from your video…';
+  setProgress(0, 'Preparing frames');
+  try {
+    const values = await preprocessVideo();
+    setProgress(0.95, 'Running the model locally');
+    const input = new window.ort.Tensor('float32', values, metadata.input_shape);
+    const outputs = await session.run({ [metadata.input_name]: input });
+    const scaled = outputs[metadata.output_name].data[0];
+    const ef = scaled * metadata.target_std + metadata.target_mean;
+    if (!Number.isFinite(ef)) throw new Error('The model produced an invalid result.');
+    resultValue.innerHTML = `${ef.toFixed(1)}<span>%</span>`;
+    resultMessage.textContent = 'Experimental estimate. CAMUS test MAE: 8.80 percentage points.';
+    setProgress(1, 'Analysis complete');
+  } catch (error) {
+    setError(error.message || 'Analysis failed. Try a shorter MP4 or WebM video.');
+    resultMessage.textContent = 'Analysis could not be completed.';
+    $('progress-wrap').hidden = true;
+  } finally {
+    processing = false;
+    setReady();
+  }
+}
+
+fileInput.addEventListener('change', () => selectFile(fileInput.files?.[0]));
+$('change-video').addEventListener('click', () => fileInput.click());
+analyzeButton.addEventListener('click', analyze);
+for (const event of ['dragenter', 'dragover']) {
+  dropZone.addEventListener(event, (e) => { e.preventDefault(); dropZone.classList.add('dragging'); });
+}
+for (const event of ['dragleave', 'drop']) {
+  dropZone.addEventListener(event, (e) => { e.preventDefault(); dropZone.classList.remove('dragging'); });
+}
+dropZone.addEventListener('drop', (e) => selectFile(e.dataTransfer?.files?.[0]));
+window.addEventListener('beforeunload', releaseVideo);
+loadModel();
+
+function startViewerScene() {
+  const canvas = $('heart-scene');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  } catch {
+    canvas.hidden = true;
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+  camera.position.z = 9;
+  const ringMaterial = new THREE.MeshBasicMaterial({ color: 0x8ec4b8, transparent: true, opacity: 0.18, depthWrite: false });
+  const rings = [];
+  for (let i = 0; i < 3; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.75 + i * 0.43, 0.008, 4, 160), ringMaterial.clone());
+    ring.rotation.set(0.4 + i * 0.17, 0.3 + i * 0.46, i * 0.4);
+    ring.material.opacity = 0.2 - i * 0.045;
+    scene.add(ring);
+    rings.push(ring);
+  }
+  const points = [];
+  for (let i = 0; i < 90; i++) {
+    const radius = 2.8 + Math.random() * 2;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    points.push(radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.sin(theta));
+  }
+  const pointGeometry = new THREE.BufferGeometry();
+  pointGeometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  const particles = new THREE.Points(pointGeometry, new THREE.PointsMaterial({ color: 0x9bc9bb, size: 0.025, transparent: true, opacity: 0.4 }));
+  scene.add(particles);
+
+  function resize() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function animate() {
+    rings[0].rotation.z += 0.00035;
+    rings[1].rotation.y -= 0.00028;
+    rings[2].rotation.x += 0.00023;
+    particles.rotation.y += 0.00012;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+startViewerScene();

@@ -1,0 +1,5 @@
+* text=auto
+*.onnx binary
+*.wasm binary
+*.webp binary
+docs/vendor/** linguist-vendored
