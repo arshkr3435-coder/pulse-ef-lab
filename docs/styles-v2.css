@@ -171,6 +171,26 @@ h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 4.5v
 .footer p { margin: 0; flex: 1; }
 .footer a { color: var(--mint); white-space: nowrap; }
 
+/* Shallow 3D depth follows native scrolling; content remains readable. */
+.scroll-motion .hero-art { perspective: 1000px; }
+.scroll-motion .anatomy-heart {
+  transform: translate(-50%, -50%) translateY(var(--study-rise, 0px))
+    translateZ(var(--study-depth, 0px)) rotateY(var(--study-turn, 0deg)) rotateX(var(--study-tilt, 0deg));
+}
+.scroll-motion .viewer-target {
+  transform: translate(-50%, -50%) rotateY(var(--study-turn, 0deg)) rotateX(var(--study-tilt, 0deg));
+}
+.motion-reveal {
+  opacity: .45;
+  transform: perspective(1100px) translateY(36px) rotateX(7deg);
+  transform-origin: center top;
+  transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1);
+}
+.motion-reveal.is-revealed { opacity: 1; transform: none; }
+.method-card.motion-reveal:nth-child(2), .metric.motion-reveal:nth-child(2) { transition-delay: 70ms; }
+.method-card.motion-reveal:nth-child(3), .metric.motion-reveal:nth-child(3) { transition-delay: 140ms; }
+.metric.motion-reveal:nth-child(4) { transition-delay: 210ms; }
+
 @media (max-width: 1100px) {
   .hero { gap: 28px; min-height: 660px; }
   h1 { font-size: clamp(55px, 6.6vw, 78px); }
@@ -178,6 +198,7 @@ h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 4.5v
   .section-heading { gap: 35px; }
 }
 @media (max-width: 800px) {
+  .motion-reveal:not(.is-revealed) { transform: perspective(1100px) translateY(20px) rotateX(4deg); }
   .topbar { height: 72px; }
   .topbar nav { display: none; }
   .header-tag { margin-left: auto; }
@@ -230,5 +251,7 @@ h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 4.5v
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .motion-reveal, .motion-reveal:not(.is-revealed) { opacity: 1; transform: none; }
+  .scroll-motion .anatomy-heart, .scroll-motion .viewer-target { transform: translate(-50%, -50%); }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

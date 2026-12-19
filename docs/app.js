@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { startScrollMotion } from './scroll-motion.js';
 
 const $ = (id) => document.getElementById(id);
 const fileInput = $('video-file');
@@ -227,7 +228,7 @@ dropZone.addEventListener('drop', (e) => {
 window.addEventListener('beforeunload', releaseVideo);
 const modelReady = loadModel();
 
-function startViewerScene() {
+function startViewerScene(motion) {
   const canvas = $('heart-scene');
   let renderer;
   try {
@@ -272,16 +273,48 @@ function startViewerScene() {
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  function animate() {
-    rings[0].rotation.z += 0.00035;
-    rings[1].rotation.y -= 0.00028;
-    rings[2].rotation.x += 0.00023;
-    particles.rotation.y += 0.00012;
+  let visible = true;
+  let animationFrame = 0;
+  let previousTime = 0;
+  let elapsed = 0;
+  const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function renderMotion() {
+    const progress = motion.reduced ? 0 : motion.progress;
+    rings[0].rotation.z = elapsed * 0.021 + progress * 0.5;
+    rings[1].rotation.y = 0.76 - elapsed * 0.017 - progress * 0.4;
+    rings[2].rotation.x = 0.74 + elapsed * 0.014 + progress * 0.3;
+    particles.rotation.y = elapsed * 0.007 + progress * 0.12;
+    camera.position.z = 9 - progress * 0.5;
     renderer.render(scene, camera);
-    requestAnimationFrame(animate);
   }
-  requestAnimationFrame(animate);
+  function animate(time) {
+    animationFrame = 0;
+    if (!visible || document.hidden || preference.matches) return;
+    if (previousTime) elapsed += Math.min((time - previousTime) / 1000, 0.05);
+    previousTime = time;
+    renderMotion();
+    animationFrame = requestAnimationFrame(animate);
+  }
+  function syncAnimation() {
+    cancelAnimationFrame(animationFrame);
+    animationFrame = 0;
+    previousTime = 0;
+    if (preference.matches) {
+      elapsed = 0;
+      renderMotion();
+    } else if (visible && !document.hidden) {
+      animationFrame = requestAnimationFrame(animate);
+    }
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncAnimation();
+    }).observe(canvas);
+  }
+  preference.addEventListener('change', syncAnimation);
+  document.addEventListener('visibilitychange', syncAnimation);
+  syncAnimation();
 }
 
-startViewerScene();
+startViewerScene(startScrollMotion());

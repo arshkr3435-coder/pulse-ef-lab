@@ -49,20 +49,20 @@
       <div class="protocol-strip" aria-label="Prototype details"><span>01 / FOUR-CHAMBER VIDEO</span><span>02 / 16 FRAME SAMPLE</span><span>03 / BROWSER-LOCAL ESTIMATE</span></div>
 
       <section class="method-section" id="how-it-works" aria-labelledby="method-title">
-        <div class="section-heading">
+        <div class="section-heading" data-scroll-reveal>
           <div><span class="section-kicker">The method</span><h2 id="method-title">From moving image<br>to measured estimate.</h2></div>
           <p>A focused demonstration of video regression. The model observes how the left ventricle changes across a short sequence, then returns a single EF estimate.</p>
         </div>
         <div class="method-grid">
-          <article class="method-card"><span class="method-icon" aria-hidden="true">▣</span><h3>Choose a sequence</h3><p>Use a browser-playable four-chamber ultrasound clip. CAMUS training data spans the motion from end diastole to end systole.</p></article>
-          <article class="method-card"><span class="method-icon" aria-hidden="true">◫</span><h3>Sample motion</h3><p>The browser selects 16 evenly spaced frames and prepares them as a grayscale 64 × 64 video tensor.</p></article>
-          <article class="method-card"><span class="method-icon" aria-hidden="true">◎</span><h3>Estimate EF</h3><p>A compact 3D CNN evaluates the sequence locally and reports a research estimate in percent.</p></article>
+          <article class="method-card" data-scroll-reveal><span class="method-icon" aria-hidden="true">▣</span><h3>Choose a sequence</h3><p>Use a browser-playable four-chamber ultrasound clip. CAMUS training data spans the motion from end diastole to end systole.</p></article>
+          <article class="method-card" data-scroll-reveal><span class="method-icon" aria-hidden="true">◫</span><h3>Sample motion</h3><p>The browser selects 16 evenly spaced frames and prepares them as a grayscale 64 × 64 video tensor.</p></article>
+          <article class="method-card" data-scroll-reveal><span class="method-icon" aria-hidden="true">◎</span><h3>Estimate EF</h3><p>A compact 3D CNN evaluates the sequence locally and reports a research estimate in percent.</p></article>
         </div>
       </section>
 
       <section class="analysis-section" id="analyze" aria-labelledby="analysis-title">
-        <div class="analysis-intro"><span class="section-kicker">Explore the model</span><h2 id="analysis-title">Analyze an ultrasound video</h2><p>Choose a four-chamber ED-to-ES clip in a format your browser can play, such as MP4 or WebM. AVI playback varies by browser.</p></div>
-        <div class="analysis-grid">
+        <div class="analysis-intro" data-scroll-reveal><span class="section-kicker">Explore the model</span><h2 id="analysis-title">Analyze an ultrasound video</h2><p>Choose a four-chamber ED-to-ES clip in a format your browser can play, such as MP4 or WebM. AVI playback varies by browser.</p></div>
+        <div class="analysis-grid" data-scroll-reveal>
           <div class="upload-card" id="drop-zone">
             <div class="upload-topline"><span>INPUT · FOUR-CHAMBER VIDEO</span><span class="local-badge">LOCAL PROCESSING</span></div>
             <div class="upload-empty" id="upload-empty">
@@ -99,14 +99,14 @@
       </section>
 
       <section class="evidence-section" id="evidence" aria-labelledby="evidence-title">
-        <div class="section-heading evidence-heading"><div><span class="section-kicker">Evidence &amp; limits</span><h2 id="evidence-title">A measured starting point.</h2></div><p>The website runs a compact CPU model trained on CAMUS. Its results describe a small research experiment, not clinical performance.</p></div>
+        <div class="section-heading evidence-heading" data-scroll-reveal><div><span class="section-kicker">Evidence &amp; limits</span><h2 id="evidence-title">A measured starting point.</h2></div><p>The website runs a compact CPU model trained on CAMUS. Its results describe a small research experiment, not clinical performance.</p></div>
         <div class="metric-grid">
-          <div class="metric"><strong>400</strong><span>training patients</span></div>
-          <div class="metric"><strong>50</strong><span>test patients</span></div>
-          <div class="metric"><strong>8.80<span class="metric-unit"> pp</span></strong><span>test MAE · compact model</span></div>
-          <div class="metric"><strong>9.36<span class="metric-unit"> pp</span></strong><span>test MAE · mean EF baseline</span></div>
+          <div class="metric" data-scroll-reveal><strong>400</strong><span>training patients</span></div>
+          <div class="metric" data-scroll-reveal><strong>50</strong><span>test patients</span></div>
+          <div class="metric" data-scroll-reveal><strong>8.80<span class="metric-unit"> pp</span></strong><span>test MAE · compact model</span></div>
+          <div class="metric" data-scroll-reveal><strong>9.36<span class="metric-unit"> pp</span></strong><span>test MAE · mean EF baseline</span></div>
         </div>
-        <div class="evidence-note"><span class="note-icon">i</span><p>The apparent 0.57-point improvement is uncertain: the 95% bootstrap interval for baseline minus model MAE is −0.32 to 1.48 points. This model has not been validated on videos outside CAMUS.</p></div>
+        <div class="evidence-note" data-scroll-reveal><span class="note-icon">i</span><p>The apparent 0.57-point improvement is uncertain: the 95% bootstrap interval for baseline minus model MAE is −0.32 to 1.48 points. This model has not been validated on videos outside CAMUS.</p></div>
       </section>
     </main>
 
