@@ -10,6 +10,8 @@ Pulse EF Lab estimates left ventricular ejection fraction (EF) from a short four
 
 ## Try the demo
 
+Select **Try sample video** in the [analysis panel](https://arshkr3435-coder.github.io/pulse-ef-lab/#analyze) to load a bundled CAMUS clip and automatically run the model. The reference EF is 40%. [Sample attribution and modifications](docs/samples/README.md) are included.
+
 1. Open [Analyze a video](https://arshkr3435-coder.github.io/pulse-ef-lab/#analyze) and select a four-chamber clip from end diastole to end systole. Use a browser-compatible MP4 or WebM up to 100 MB.
 2. Check the preview and wait for **Model ready**.
 3. Select **Run analysis** to see the estimated EF as a percentage.
@@ -55,7 +57,7 @@ python -m echoef.camus_cpu evaluate
 python scripts/export_camus_onnx.py --output-dir runs/camus_cpu/onnx
 ```
 
-These commands write datasets and caches under `data/` and local training artifacts under `runs/`. The repository includes the inference model and aggregate results. Raw scans, training checkpoints with patient identifiers and individual predictions stay out of Git.
+These commands write datasets and caches under `data/` and local training artifacts under `runs/`. The repository includes the inference model, aggregate results and one licensed, resized demonstration clip. Raw scans, training checkpoints with patient identifiers and individual predictions stay out of Git.
 
 To predict with your locally trained checkpoint or run the unit tests, use
 

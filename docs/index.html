@@ -77,13 +77,18 @@
               <video id="preview-video" controls muted playsinline preload="auto" aria-label="Selected ultrasound video"></video>
               <div class="preview-info"><span id="file-name"></span><button type="button" id="change-video">Change video</button></div>
             </div>
+            <div class="sample-panel">
+              <button class="button button-outline" id="try-sample" type="button">Try sample video</button>
+              <p>No clip handy? Run a real CAMUS ultrasound sample.</p>
+              <p id="sample-info" hidden>Sample loaded · Reference EF 40%. This resized clip is for demonstration. <a href="./samples/README.md" target="_blank" rel="noopener">Source and license</a></p>
+            </div>
           </div>
           <div class="result-card">
             <div class="result-topline"><span>MODEL OUTPUT</span><span id="model-status"><span class="status-light"></span> Loading model</span></div>
             <div class="result-main" id="result-main">
               <span class="result-eyebrow">EJECTION FRACTION ESTIMATE</span>
               <div class="result-value" id="result-value">—<span>%</span></div>
-              <p id="result-message">Choose a video to begin.</p>
+              <p id="result-message" aria-live="polite">Choose a video or try the sample.</p>
               <div class="progress-wrap" id="progress-wrap" hidden><div class="progress-track"><div id="progress-bar"></div></div><span id="progress-label">Preparing frames</span></div>
               <button class="button button-primary analyze-button" id="analyze-button" type="button" disabled>Run analysis</button>
             </div>

@@ -14,6 +14,8 @@ let objectUrl = null;
 let session = null;
 let metadata = null;
 let processing = false;
+let loadingSample = false;
+const sampleButton = $('try-sample');
 
 function setError(message) {
   errorBanner.textContent = message;
@@ -27,7 +29,11 @@ function setProgress(fraction, label) {
 }
 
 function setReady() {
-  analyzeButton.disabled = !selectedFile || !session || processing;
+  const busy = processing || loadingSample;
+  analyzeButton.disabled = !selectedFile || !session || busy;
+  sampleButton.disabled = busy;
+  fileInput.disabled = busy;
+  $('change-video').disabled = busy;
 }
 
 async function loadModel() {
@@ -75,7 +81,7 @@ function waitForVideoEvent(target, success, failures = ['error'], timeout = 2000
   });
 }
 
-async function selectFile(file) {
+async function selectFile(file, isSample = false) {
   setError('');
   if (!file) return;
   if (file.size > 100 * 1024 * 1024) {
@@ -88,6 +94,9 @@ async function selectFile(file) {
   }
   releaseVideo();
   selectedFile = null;
+  $('sample-info').hidden = true;
+  resultValue.innerHTML = '—<span>%</span>';
+  $('progress-wrap').hidden = true;
   setReady();
   objectUrl = URL.createObjectURL(file);
   video.src = objectUrl;
@@ -96,6 +105,7 @@ async function selectFile(file) {
     if (video.readyState < 1) await waitForVideoEvent(video, 'loadedmetadata');
     if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error('This video has no usable duration.');
     selectedFile = file;
+    $('sample-info').hidden = !isSample;
     $('file-name').textContent = file.name;
     $('upload-empty').hidden = true;
     $('upload-preview').hidden = false;
@@ -103,9 +113,39 @@ async function selectFile(file) {
     resultMessage.textContent = 'Video ready. Run analysis to estimate EF.';
     $('progress-wrap').hidden = true;
     setReady();
+    return true;
   } catch (error) {
     releaseVideo();
+    $('upload-empty').hidden = false;
+    $('upload-preview').hidden = true;
+    resultMessage.textContent = 'Choose another video or try the sample.';
     setError(error.message);
+    return false;
+  }
+}
+
+async function trySample() {
+  if (processing || loadingSample) return;
+  loadingSample = true;
+  sampleButton.textContent = 'Loading sample…';
+  setReady();
+  setError('');
+  try {
+    const response = await fetch(new URL('./samples/camus-demo.webm', import.meta.url));
+    if (!response.ok) throw new Error('The sample could not load. Please try again.');
+    const blob = await response.blob();
+    const loaded = await selectFile(new File([blob], 'CAMUS sample.webm', { type: 'video/webm' }), true);
+    if (!loaded) return;
+    resultMessage.textContent = 'Preparing the sample analysis…';
+    await modelReady;
+    if (!session) throw new Error('The model is unavailable. Reload the page to try again.');
+    await analyze();
+  } catch (error) {
+    setError(error.message || 'The sample could not load. Please try again.');
+  } finally {
+    loadingSample = false;
+    sampleButton.textContent = 'Try sample video';
+    setReady();
   }
 }
 
@@ -169,7 +209,10 @@ async function analyze() {
   }
 }
 
-fileInput.addEventListener('change', () => selectFile(fileInput.files?.[0]));
+fileInput.addEventListener('change', () => {
+  if (!processing && !loadingSample) selectFile(fileInput.files?.[0]);
+});
+sampleButton.addEventListener('click', trySample);
 $('change-video').addEventListener('click', () => fileInput.click());
 analyzeButton.addEventListener('click', analyze);
 for (const event of ['dragenter', 'dragover']) {
@@ -178,9 +221,11 @@ for (const event of ['dragenter', 'dragover']) {
 for (const event of ['dragleave', 'drop']) {
   dropZone.addEventListener(event, (e) => { e.preventDefault(); dropZone.classList.remove('dragging'); });
 }
-dropZone.addEventListener('drop', (e) => selectFile(e.dataTransfer?.files?.[0]));
+dropZone.addEventListener('drop', (e) => {
+  if (!processing && !loadingSample) selectFile(e.dataTransfer?.files?.[0]);
+});
 window.addEventListener('beforeunload', releaseVideo);
-loadModel();
+const modelReady = loadModel();
 
 function startViewerScene() {
   const canvas = $('heart-scene');

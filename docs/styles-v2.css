@@ -128,6 +128,10 @@ h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 4.5v
 .button-outline:hover { background: #31574e; }
 .upload-empty input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .upload-empty small { color: #9ab2ae; font-size: 13px; margin-top: 13px; }
+.sample-panel { padding: 20px 24px; border-top: 1px solid #38565a; text-align: center; }
+.sample-panel p { margin: 10px 0 0; color: #a9c1bb; font-size: 14px; }
+.sample-panel a { color: var(--mint); text-decoration: underline; }
+.sample-panel button:disabled { opacity: .5; cursor: wait; }
 .upload-preview { padding: 20px; }
 .upload-preview video { width: 100%; height: 265px; object-fit: contain; border-radius: 9px; border: 1px solid #38565a; background: #030d11; }
 .preview-info { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: #c9dbd6; margin-top: 14px; }

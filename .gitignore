@@ -22,6 +22,7 @@ node_modules/
 *.avi
 *.mp4
 *.webm
+!/docs/samples/camus-demo.webm
 *.dcm
 *.nii
 *.nii.gz
